@@ -1,0 +1,21 @@
+name: srlceos01
+
+topology:
+  nodes:
+    ruster:
+      kind: linux
+      image: ruster-alpha:latest
+    client:
+      kind: linux
+      image: nicolaka/netshoot
+
+  links:
+    - type: veth
+      endpoints:
+        - node: ruster
+          interface: eth1
+          mac: 02:00:00:00:00:01
+        - node: client
+          interface: eth2
+          mac: 02:00:00:00:00:02
+      mtu: 1500

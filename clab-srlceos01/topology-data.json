@@ -1,0 +1,100 @@
+{
+  "name": "srlceos01",
+  "type": "clab",
+  "clab": {
+    "config": {
+      "prefix": "clab",
+      "mgmt": {
+        "network": "clab",
+        "bridge": "br-843dc4376ad3",
+        "ipv4-subnet": "172.20.20.0/24",
+        "ipv4-gw": "172.20.20.1",
+        "ipv6-subnet": "3fff:172:20:20::/64",
+        "ipv6-gw": "3fff:172:20:20::1",
+        "mtu": 1500,
+        "external-access": true
+      }
+    }
+  },
+  "ssh-pub-keys": ["ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHKe7/Z+Kh1XQnsXkvJhiwvnO3fzKNisw5o1Q1nNvlpC"],
+  "nodes": {
+    "client": {
+      "index": "0",
+      "shortname": "client",
+      "longname": "clab-srlceos01-client",
+      "fqdn": "client.srlceos01.io",
+      "group": "",
+      "labdir": "/root/ruster_alpha/clab-srlceos01/client",
+      "kind": "linux",
+      "image": "nicolaka/netshoot",
+      "mgmt-net": "",
+      "mgmt-intf": "",
+      "mgmt-ipv4-address": "172.20.20.2",
+      "mgmt-ipv4-prefix-length": 24,
+      "mgmt-ipv6-address": "3fff:172:20:20::2",
+      "mgmt-ipv6-prefix-length": 64,
+      "mac-address": "",
+      "labels": {
+        "clab-mgmt-net-bridge": "br-843dc4376ad3",
+        "clab-node-group": "",
+        "clab-node-kind": "linux",
+        "clab-node-lab-dir": "/root/ruster_alpha/clab-srlceos01/client",
+        "clab-node-longname": "clab-srlceos01-client",
+        "clab-node-name": "client",
+        "clab-node-type": "",
+        "clab-owner": "root",
+        "clab-topo-file": "/root/ruster_alpha/capture.clab.yml",
+        "containerlab": "srlceos01"
+      },
+      "port-bindings": [
+      ]
+    },
+    "ruster": {
+      "index": "1",
+      "shortname": "ruster",
+      "longname": "clab-srlceos01-ruster",
+      "fqdn": "ruster.srlceos01.io",
+      "group": "",
+      "labdir": "/root/ruster_alpha/clab-srlceos01/ruster",
+      "kind": "linux",
+      "image": "ruster-alpha:latest",
+      "mgmt-net": "",
+      "mgmt-intf": "",
+      "mgmt-ipv4-address": "172.20.20.3",
+      "mgmt-ipv4-prefix-length": 24,
+      "mgmt-ipv6-address": "3fff:172:20:20::3",
+      "mgmt-ipv6-prefix-length": 64,
+      "mac-address": "",
+      "labels": {
+        "clab-mgmt-net-bridge": "br-843dc4376ad3",
+        "clab-node-group": "",
+        "clab-node-kind": "linux",
+        "clab-node-lab-dir": "/root/ruster_alpha/clab-srlceos01/ruster",
+        "clab-node-longname": "clab-srlceos01-ruster",
+        "clab-node-name": "ruster",
+        "clab-node-type": "",
+        "clab-owner": "root",
+        "clab-topo-file": "/root/ruster_alpha/capture.clab.yml",
+        "containerlab": "srlceos01"
+      },
+      "port-bindings": [
+      ]
+    }
+  },
+  "links": [
+    {
+      "a": {
+        "node": "ruster",
+        "interface": "eth1",
+        "mac": "02:00:00:00:00:01",
+        "peer": "z"
+      },
+      "z": {
+        "node": "client",
+        "interface": "eth2",
+        "mac": "02:00:00:00:00:02",
+        "peer": "a"
+      }
+    }
+  ]
+}
