@@ -4,6 +4,8 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-afxdp = "0.3.0-2"
-arraydeque = "0.4"
+afpacket = {version="0.2.3", features=["async-tokio"]}
+nom = "8.0.0"
+tokio = {version="1.47.1", features=["full"]}
+
 
