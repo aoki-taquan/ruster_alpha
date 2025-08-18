@@ -7,5 +7,6 @@ edition = "2024"
 afpacket = {version="0.2.3", features=["async-tokio"]}
 nom = "8.0.0"
 tokio = {version="1.47.1", features=["full"]}
+bytemuck = { version = "1", features = ["derive"] }
 
 
