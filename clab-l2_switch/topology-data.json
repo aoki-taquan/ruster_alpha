@@ -1,0 +1,145 @@
+{
+  "name": "l2_switch",
+  "type": "clab",
+  "clab": {
+    "config": {
+      "prefix": "clab",
+      "mgmt": {
+        "network": "clab",
+        "bridge": "br-8dff1027bbd4",
+        "ipv4-subnet": "172.20.20.0/24",
+        "ipv4-gw": "172.20.20.1",
+        "ipv6-subnet": "3fff:172:20:20::/64",
+        "ipv6-gw": "3fff:172:20:20::1",
+        "mtu": 1500,
+        "external-access": true
+      }
+    }
+  },
+  "ssh-pub-keys": ["ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHKe7/Z+Kh1XQnsXkvJhiwvnO3fzKNisw5o1Q1nNvlpC"],
+  "nodes": {
+    "client_1": {
+      "index": "0",
+      "shortname": "client_1",
+      "longname": "clab-l2_switch-client_1",
+      "fqdn": "client_1.l2_switch.io",
+      "group": "",
+      "labdir": "/root/ruster_alpha/clab-l2_switch/client_1",
+      "kind": "linux",
+      "image": "nicolaka/netshoot",
+      "mgmt-net": "",
+      "mgmt-intf": "",
+      "mgmt-ipv4-address": "172.20.20.2",
+      "mgmt-ipv4-prefix-length": 24,
+      "mgmt-ipv6-address": "3fff:172:20:20::2",
+      "mgmt-ipv6-prefix-length": 64,
+      "mac-address": "",
+      "labels": {
+        "clab-mgmt-net-bridge": "br-8dff1027bbd4",
+        "clab-node-group": "",
+        "clab-node-kind": "linux",
+        "clab-node-lab-dir": "/root/ruster_alpha/clab-l2_switch/client_1",
+        "clab-node-longname": "clab-l2_switch-client_1",
+        "clab-node-name": "client_1",
+        "clab-node-type": "",
+        "clab-owner": "root",
+        "clab-topo-file": "/root/ruster_alpha/l2_switch.clab.yml",
+        "containerlab": "l2_switch"
+      },
+      "port-bindings": [
+      ]
+    },
+    "client_2": {
+      "index": "1",
+      "shortname": "client_2",
+      "longname": "clab-l2_switch-client_2",
+      "fqdn": "client_2.l2_switch.io",
+      "group": "",
+      "labdir": "/root/ruster_alpha/clab-l2_switch/client_2",
+      "kind": "linux",
+      "image": "nicolaka/netshoot",
+      "mgmt-net": "",
+      "mgmt-intf": "",
+      "mgmt-ipv4-address": "172.20.20.4",
+      "mgmt-ipv4-prefix-length": 24,
+      "mgmt-ipv6-address": "3fff:172:20:20::4",
+      "mgmt-ipv6-prefix-length": 64,
+      "mac-address": "",
+      "labels": {
+        "clab-mgmt-net-bridge": "br-8dff1027bbd4",
+        "clab-node-group": "",
+        "clab-node-kind": "linux",
+        "clab-node-lab-dir": "/root/ruster_alpha/clab-l2_switch/client_2",
+        "clab-node-longname": "clab-l2_switch-client_2",
+        "clab-node-name": "client_2",
+        "clab-node-type": "",
+        "clab-owner": "root",
+        "clab-topo-file": "/root/ruster_alpha/l2_switch.clab.yml",
+        "containerlab": "l2_switch"
+      },
+      "port-bindings": [
+      ]
+    },
+    "ruster": {
+      "index": "2",
+      "shortname": "ruster",
+      "longname": "clab-l2_switch-ruster",
+      "fqdn": "ruster.l2_switch.io",
+      "group": "",
+      "labdir": "/root/ruster_alpha/clab-l2_switch/ruster",
+      "kind": "linux",
+      "image": "ruster-alpha:latest",
+      "mgmt-net": "",
+      "mgmt-intf": "",
+      "mgmt-ipv4-address": "172.20.20.3",
+      "mgmt-ipv4-prefix-length": 24,
+      "mgmt-ipv6-address": "3fff:172:20:20::3",
+      "mgmt-ipv6-prefix-length": 64,
+      "mac-address": "",
+      "labels": {
+        "clab-mgmt-net-bridge": "br-8dff1027bbd4",
+        "clab-node-group": "",
+        "clab-node-kind": "linux",
+        "clab-node-lab-dir": "/root/ruster_alpha/clab-l2_switch/ruster",
+        "clab-node-longname": "clab-l2_switch-ruster",
+        "clab-node-name": "ruster",
+        "clab-node-type": "",
+        "clab-owner": "root",
+        "clab-topo-file": "/root/ruster_alpha/l2_switch.clab.yml",
+        "containerlab": "l2_switch"
+      },
+      "port-bindings": [
+      ]
+    }
+  },
+  "links": [
+    {
+      "a": {
+        "node": "ruster",
+        "interface": "eth1",
+        "mac": "02:00:00:00:01:01",
+        "peer": "z"
+      },
+      "z": {
+        "node": "client_1",
+        "interface": "eth1",
+        "mac": "02:00:00:00:00:01",
+        "peer": "a"
+      }
+    },
+    {
+      "a": {
+        "node": "ruster",
+        "interface": "eth2",
+        "mac": "02:00:00:00:01:02",
+        "peer": "z"
+      },
+      "z": {
+        "node": "client_2",
+        "interface": "eth1",
+        "mac": "02:00:00:00:00:02",
+        "peer": "a"
+      }
+    }
+  ]
+}
