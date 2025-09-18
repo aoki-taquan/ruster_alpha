@@ -1,9 +1,9 @@
 #![allow(dead_code)]
+use bytemuck::checked::{from_bytes, from_bytes_mut};
 use core::fmt;
 
-use bytemuck::checked::{from_bytes, from_bytes_mut};
-
-use crate::utility::{MacAddress, be_u16};
+use crate::mac::MacAddress;
+use crate::utility::be_u16;
 
 pub struct EthernetFrame<T: AsRef<[u8]>> {
     buffer: T,

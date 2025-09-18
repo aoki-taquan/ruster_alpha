@@ -2,6 +2,7 @@ use afpacket::tokio::RawPacketStream;
 use tokio::io::AsyncReadExt;
 use tokio::io::AsyncWriteExt;
 mod ethernet;
+mod mac;
 mod utility;
 
 #[tokio::main]
