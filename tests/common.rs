@@ -1,5 +1,18 @@
 use std::process::ExitStatus;
 
+pub fn build_container() {
+    // docker build . -t  ruster-alpha
+    std::process::Command::new("docker")
+        .arg("build")
+        .arg(".")
+        .arg("-t")
+        .arg("ruster-alpha")
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status()
+        .expect("failed to execute docker build");
+}
+
 /// containerlab の起動(リデプロイ)
 // 手動等ですでに起動している場合があるためredeployを使う
 pub fn clab_deploy(topofile: &str) {

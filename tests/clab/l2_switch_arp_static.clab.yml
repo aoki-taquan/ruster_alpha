@@ -1,4 +1,4 @@
-name: l2_switch
+name: l2_switch_arp_static
 
 topology:
   nodes:
