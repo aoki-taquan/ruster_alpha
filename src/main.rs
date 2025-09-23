@@ -13,6 +13,7 @@ async fn main() {
     let iface_names = vec!["eth1", "eth2"]; // Example interface names
     let ifaces = IfaceTable::init_ifaces(iface_names);
     let mac_table = mac_table::MacTable::new();
+    mac_table.add_local_interfaces(&ifaces);
 
     let mut tasks = Vec::new();
     for iface in &ifaces {

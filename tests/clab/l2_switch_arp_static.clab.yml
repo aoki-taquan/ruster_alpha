@@ -1,5 +1,11 @@
 name: l2_switch_arp_static
 
+# デフォルトでは，clabというネットワーク名で複数のclabを同時にデプロイするとデプロイが失敗することがあるため
+# mgmtネットワークを明示的を個別に作成する
+mgmt:
+  network: l2_switch_arp_static_mgmt
+  ipv4-subnet: 100.64.0.0/24
+
 topology:
   nodes:
     ruster:

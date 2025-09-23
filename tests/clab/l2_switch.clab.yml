@@ -1,0 +1,43 @@
+name: l2_switch
+
+# デフォルトでは，clabというネットワーク名で複数のclabを同時にデプロイするとデプロイが失敗することがあるため
+# mgmtネットワークを明示的を個別に作成する
+mgmt:
+  network: l2_switch_mgmt
+  ipv4-subnet: 100.64.1.0/24
+
+topology:
+  nodes:
+    ruster:
+      kind: linux
+      image: ruster-alpha:latest
+
+    client_1:
+      kind: linux
+      image: nicolaka/netshoot
+      exec:
+        - ip addr add 192.168.1.1/24 dev eth1
+
+    client_2:
+      kind: linux
+      image: nicolaka/netshoot
+      exec:
+        - ip addr add 192.168.1.2/24 dev eth1
+
+  links:
+    - type: veth
+      endpoints:
+        - node: ruster
+          interface: eth1
+          mac: 02:00:00:00:01:01
+        - node: client_1
+          interface: eth1
+          mac: 02:00:00:00:00:01
+    - type: veth
+      endpoints:
+        - node: ruster
+          interface: eth2
+          mac: 02:00:00:00:01:02
+        - node: client_2
+          interface: eth1
+          mac: 02:00:00:00:00:02

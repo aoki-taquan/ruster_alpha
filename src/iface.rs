@@ -1,5 +1,5 @@
 use afpacket::tokio::RawPacketStream;
-
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
 pub type IfaceId = u32; // Placeholder type for interface identifier
 
 #[derive(Clone)]
@@ -8,6 +8,16 @@ pub struct Iface {
     pub name: String,
     pub mac: crate::mac::MacAddr,
     pub(crate) raw_stream: RawPacketStream,
+}
+
+impl Iface {
+    pub async fn write(&mut self, data: &[u8]) -> Result<usize, std::io::Error> {
+        self.raw_stream.write(data).await
+    }
+
+    pub async fn read(&mut self, buf: &mut [u8]) -> Result<usize, std::io::Error> {
+        self.raw_stream.read(buf).await
+    }
 }
 
 #[derive(Clone)]
