@@ -89,6 +89,134 @@ impl TryFrom<be_u16> for EtherType {
     }
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_ether_frame_parsing() {
+        // Test frame: dst_mac(6) + src_mac(6) + ethertype(2) + payload
+        let frame_data = [
+            // dst_mac: aa:bb:cc:dd:ee:ff
+            0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xff, // src_mac: 11:22:33:44:55:66
+            0x11, 0x22, 0x33, 0x44, 0x55, 0x66, // ethertype: IPv4 (0x0800)
+            0x08, 0x00, // payload
+            0x01, 0x02, 0x03, 0x04,
+        ];
+
+        let frame = EtherFrame::new(&frame_data);
+
+        assert_eq!(
+            frame.dst_mac().as_bytes(),
+            &[0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xff]
+        );
+        assert_eq!(
+            frame.src_mac().as_bytes(),
+            &[0x11, 0x22, 0x33, 0x44, 0x55, 0x66]
+        );
+        assert_eq!(frame.ethertype_length(), &be_u16::from(0x0800));
+        assert_eq!(frame.payload(), &[0x01, 0x02, 0x03, 0x04]);
+    }
+
+    #[test]
+    fn test_ether_frame_mutable() {
+        let mut frame_data = [
+            0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xff, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x08, 0x00,
+            0x01, 0x02, 0x03, 0x04,
+        ];
+
+        let mut frame = EtherFrame::new(&mut frame_data);
+
+        // Modify dst_mac
+        *frame.dst_mac_mut() = MacAddr::from([0x99, 0x88, 0x77, 0x66, 0x55, 0x44]);
+        assert_eq!(
+            frame.dst_mac().as_bytes(),
+            &[0x99, 0x88, 0x77, 0x66, 0x55, 0x44]
+        );
+
+        // Modify ethertype
+        *frame.ethertype_length_mut() = be_u16::from(0x86DD);
+        assert_eq!(*frame.ethertype_length(), be_u16::from(0x86DD));
+    }
+
+    #[test]
+    fn test_ether_type_conversion() {
+        assert_eq!(
+            EtherType::try_from(be_u16::from(0x0800)),
+            Ok(EtherType::Ipv4)
+        );
+        assert_eq!(
+            EtherType::try_from(be_u16::from(0x86DD)),
+            Ok(EtherType::Ipv6)
+        );
+        assert_eq!(
+            EtherType::try_from(be_u16::from(0x0806)),
+            Ok(EtherType::Arp)
+        );
+        assert_eq!(
+            EtherType::try_from(be_u16::from(0x8100)),
+            Ok(EtherType::Vlan)
+        );
+        assert_eq!(EtherType::try_from(be_u16::from(0x1234)), Err(()));
+    }
+
+    #[test]
+    fn test_ether_type_values() {
+        assert_eq!(EtherType::Ipv4 as u16, 0x0800);
+        assert_eq!(EtherType::Ipv6 as u16, 0x86DD);
+        assert_eq!(EtherType::Arp as u16, 0x0806);
+        assert_eq!(EtherType::Vlan as u16, 0x8100);
+    }
+
+    #[test]
+    fn test_ether_frame_debug() {
+        let frame_data = [
+            0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xff, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x08, 0x00,
+            0x01, 0x02,
+        ];
+
+        let frame = EtherFrame::new(&frame_data);
+        let debug_str = format!("{:?}", frame);
+
+        assert!(debug_str.contains("EthernetFrame"));
+        assert!(debug_str.contains("dst_mac"));
+        assert!(debug_str.contains("src_mac"));
+        assert!(debug_str.contains("payload_len: 2"));
+    }
+
+    #[test]
+    fn test_ether_frame_with_unknown_ethertype() {
+        let frame_data = [
+            0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xff, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x12,
+            0x34, // Unknown ethertype
+            0x01, 0x02,
+        ];
+
+        let frame = EtherFrame::new(&frame_data);
+        let debug_str = format!("{:?}", frame);
+
+        // Should display the raw ethertype value when unknown
+        assert!(debug_str.contains("1234") || debug_str.contains("0x1234"));
+    }
+
+    #[test]
+    fn test_ether_frame_empty_payload() {
+        let frame_data = [
+            0xaa, 0xbb, 0xcc, 0xdd, 0xee, 0xff, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x08, 0x00,
+        ];
+
+        let frame = EtherFrame::new(&frame_data);
+        assert_eq!(frame.payload().len(), 0);
+    }
+
+    #[test]
+    fn test_ether_type_equality() {
+        assert_eq!(EtherType::Ipv4, EtherType::Ipv4);
+        assert_ne!(EtherType::Ipv4, EtherType::Ipv6);
+        assert_ne!(EtherType::Arp, EtherType::Vlan);
+    }
+}
+
 pub async fn pipeline(
     ether_frame: EtherFrame<&[u8]>,
     iface_id: IfaceId,

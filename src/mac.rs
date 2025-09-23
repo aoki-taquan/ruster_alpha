@@ -68,3 +68,85 @@ impl fmt::Display for MacAddr {
         )
     }
 }
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_unicast_detection() {
+        let unicast_mac = MacAddr([0x00, 0x1B, 0x63, 0x84, 0x45, 0xE6]);
+        assert!(unicast_mac.is_unicast());
+        assert!(!unicast_mac.is_multicast());
+        assert!(!unicast_mac.is_broadcast());
+    }
+
+    #[test]
+    fn test_multicast_detection() {
+        let multicast_mac = MacAddr([0x01, 0x00, 0x5E, 0x00, 0x00, 0xFB]);
+        assert!(!multicast_mac.is_unicast());
+        assert!(multicast_mac.is_multicast());
+        assert!(!multicast_mac.is_broadcast());
+    }
+
+    #[test]
+    fn test_broadcast_detection() {
+        let broadcast_mac = MacAddr([0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]);
+        assert!(!broadcast_mac.is_unicast());
+        assert!(broadcast_mac.is_multicast());
+        assert!(broadcast_mac.is_broadcast());
+    }
+
+    #[test]
+    fn test_local_admin_bit() {
+        let local_admin = MacAddr([0x02, 0x00, 0x00, 0x00, 0x00, 0x01]);
+        let global = MacAddr([0x00, 0x1B, 0x63, 0x84, 0x45, 0xE6]);
+        
+        assert!(local_admin.is_local_admin());
+        assert!(!global.is_local_admin());
+    }
+
+    #[test]
+    fn test_mac_addr_type_classification() {
+        let broadcast = MacAddr([0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]);
+        let multicast = MacAddr([0x01, 0x00, 0x5E, 0x00, 0x00, 0xFB]);
+        let unicast = MacAddr([0x00, 0x1B, 0x63, 0x84, 0x45, 0xE6]);
+
+        assert!(matches!(MacAddrType::classify(&broadcast), MacAddrType::Broadcast));
+        assert!(matches!(MacAddrType::classify(&multicast), MacAddrType::Multicast));
+        assert!(matches!(MacAddrType::classify(&unicast), MacAddrType::Unicast));
+    }
+
+    #[test]
+    fn test_from_bytes() {
+        let bytes = [0x00, 0x1B, 0x63, 0x84, 0x45, 0xE6];
+        let mac = MacAddr::from(bytes);
+        assert_eq!(mac.as_bytes(), &bytes);
+    }
+
+    #[test]
+    fn test_display_format() {
+        let mac = MacAddr([0x00, 0x1B, 0x63, 0x84, 0x45, 0xE6]);
+        assert_eq!(format!("{}", mac), "00:1B:63:84:45:E6");
+        assert_eq!(format!("{:?}", mac), "00:1B:63:84:45:E6");
+    }
+
+    #[test]
+    fn test_equality() {
+        let mac1 = MacAddr([0x00, 0x1B, 0x63, 0x84, 0x45, 0xE6]);
+        let mac2 = MacAddr([0x00, 0x1B, 0x63, 0x84, 0x45, 0xE6]);
+        let mac3 = MacAddr([0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF]);
+
+        assert_eq!(mac1, mac2);
+        assert_ne!(mac1, mac3);
+    }
+
+    #[test]
+    fn test_clone_copy() {
+        let mac = MacAddr([0x00, 0x1B, 0x63, 0x84, 0x45, 0xE6]);
+        let cloned = mac.clone();
+        let copied = mac;
+
+        assert_eq!(mac, cloned);
+        assert_eq!(mac, copied);
+    }
+}
