@@ -1,9 +1,9 @@
 use bytemuck::checked::{from_bytes, from_bytes_mut};
 use core::fmt;
-use tokio::io::AsyncWriteExt;
 
-use crate::iface::IfaceId;
+use crate::iface::{IfaceId, IfaceTable};
 use crate::mac::{MacAddr, MacAddrType};
+use crate::mac_table::{MacLocation, MacTable};
 use crate::utility::be_u16;
 
 pub struct EtherFrame<T: AsRef<[u8]>> {
@@ -220,8 +220,8 @@ mod tests {
 pub async fn pipeline(
     ether_frame: EtherFrame<&[u8]>,
     iface_id: IfaceId,
-    mac_table: &crate::mac_table::MacTable,
-    ifaces: &mut crate::iface::IfaceTable,
+    mac_table: &MacTable,
+    ifaces: &mut IfaceTable,
 ) {
     // Ethernet frame processing logic here
     match MacAddrType::classify(&ether_frame.src_mac()) {
@@ -236,63 +236,76 @@ pub async fn pipeline(
 
     match MacAddrType::classify(&ether_frame.dst_mac()) {
         MacAddrType::Unicast => {
-            // Unicast frame processing
-            send_frame(ether_frame, iface_id, mac_table, ifaces).await;
+            process_dst_unicast(ether_frame, iface_id, mac_table, ifaces).await;
         }
-        _ => {
-            dbg!("dst_mac_addr not unicast, destruction", &ether_frame);
+        MacAddrType::Broadcast => {
+            process_dst_broadcast(ether_frame, iface_id, ifaces).await;
+        }
+        MacAddrType::Multicast => {
+            dbg!("TODO: Multicast frame does not support now", &ether_frame);
         }
     }
-
-    // TODO 自機MACアドレスとの比較
 }
 
-pub async fn send_frame(
+async fn process_dst_unicast(
     ether_frame: EtherFrame<&[u8]>,
     iface_id: IfaceId,
-    mac_table: &crate::mac_table::MacTable,
-    ifaces: &mut crate::iface::IfaceTable,
+    mac_table: &MacTable,
+    ifaces: &mut IfaceTable,
 ) {
-    match mac_table.get_iface(ether_frame.dst_mac()) {
-        Some(out_iface_id) => {
-            match ifaces.get_iface_by_id_mut(out_iface_id) {
-                Some(iface) => {
-                    // Here you would send the frame out via iface.raw_stream
-                    dbg!("Would send frame out via interface {:?}", &iface.name);
-                    iface
-                        .raw_stream
-                        .write(ether_frame.buffer.as_ref())
-                        .await
-                        .unwrap();
-                }
-                None => {
-                    dbg!("Interface ID not found in InterfaceTable", out_iface_id);
-                    panic!("Interface ID not found in InterfaceTable");
-                }
+    // Unicast frame processing
+    match mac_table.get_entry(ether_frame.dst_mac()) {
+        Some(entry) => match entry.destination {
+            MacLocation::Local => {
+                // Frame destined for local interface, process accordingly
+                process_dst_local(ether_frame).await;
             }
-        }
+            MacLocation::Remote(out_iface_id) => {
+                // Forward frame to the appropriate remote interface
+                send_frame(ether_frame, out_iface_id, ifaces).await;
+            }
+        },
         None => {
-            // flooding
+            // MAC address not found in table, flooding
             flooding(ether_frame, iface_id, ifaces).await;
         }
     }
 }
 
+async fn send_frame(ether_frame: EtherFrame<&[u8]>, iface_id: IfaceId, ifaces: &mut IfaceTable) {
+    ifaces
+        .get_iface_by_id_mut(iface_id)
+        .unwrap()
+        .write(ether_frame.buffer.as_ref())
+        .await
+        .unwrap();
+}
+
 // フラッティング
-pub async fn flooding(
-    ether_frame: EtherFrame<&[u8]>,
-    iface_id: IfaceId,
-    ifaces: &mut crate::iface::IfaceTable,
-) {
+pub async fn flooding(ether_frame: EtherFrame<&[u8]>, iface_id: IfaceId, ifaces: &mut IfaceTable) {
     for iface in ifaces {
         if iface.id != iface_id {
             // Here you would send the frame out via iface.raw_stream
             dbg!("Flooding frame out via interface {:?}", &iface.name);
-            iface
-                .raw_stream
-                .write(ether_frame.buffer.as_ref())
-                .await
-                .unwrap();
+            iface.write(ether_frame.buffer.as_ref()).await.unwrap();
         }
     }
+}
+
+async fn process_dst_local(ether_frame: EtherFrame<&[u8]>) {
+    // Local frame processing logic here
+    dbg!("TODO: Frame destined for local interface", &ether_frame);
+}
+
+async fn process_dst_broadcast(
+    ether_frame: EtherFrame<&[u8]>,
+    iface_id: IfaceId,
+    ifaces: &mut IfaceTable,
+) {
+    // Broadcast frame processing logic here
+    dbg!(
+        "TODO: Broadcast frame processing not implemented",
+        &ether_frame
+    );
+    flooding(ether_frame, iface_id, ifaces).await;
 }
