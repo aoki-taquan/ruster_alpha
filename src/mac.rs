@@ -100,7 +100,7 @@ mod tests {
     fn test_local_admin_bit() {
         let local_admin = MacAddr([0x02, 0x00, 0x00, 0x00, 0x00, 0x01]);
         let global = MacAddr([0x00, 0x1B, 0x63, 0x84, 0x45, 0xE6]);
-        
+
         assert!(local_admin.is_local_admin());
         assert!(!global.is_local_admin());
     }
@@ -111,9 +111,18 @@ mod tests {
         let multicast = MacAddr([0x01, 0x00, 0x5E, 0x00, 0x00, 0xFB]);
         let unicast = MacAddr([0x00, 0x1B, 0x63, 0x84, 0x45, 0xE6]);
 
-        assert!(matches!(MacAddrType::classify(&broadcast), MacAddrType::Broadcast));
-        assert!(matches!(MacAddrType::classify(&multicast), MacAddrType::Multicast));
-        assert!(matches!(MacAddrType::classify(&unicast), MacAddrType::Unicast));
+        assert!(matches!(
+            MacAddrType::classify(&broadcast),
+            MacAddrType::Broadcast
+        ));
+        assert!(matches!(
+            MacAddrType::classify(&multicast),
+            MacAddrType::Multicast
+        ));
+        assert!(matches!(
+            MacAddrType::classify(&unicast),
+            MacAddrType::Unicast
+        ));
     }
 
     #[test]

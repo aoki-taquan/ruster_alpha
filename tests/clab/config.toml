@@ -1,0 +1,18 @@
+
+# 物理インターフェース - トランクポート (native VLAN 1, allowed VLANs 10,20,30)
+[interfaces.eth1]
+type = "physical"
+description = "Trunk to Core Switch"
+mode = "switchport"
+native_vlan = 1
+
+# 物理インターフェース - トランクポート (全VLAN許可の例)
+[interfaces.eth2]
+type = "physical"
+description = "Trunk to Access Switch"
+mode = "switchport"
+native_vlan = 1
+
+[vlans.1]
+name = "Default"
+description = "Default VLAN"

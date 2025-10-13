@@ -4,7 +4,7 @@ use tokio::io::AsyncReadExt;
 
 pub async fn capture_packets(
     mut iface: Iface,
-    mac_table: &crate::mac_table::MacTable,
+    mac_tables: &crate::mac_tables::MacTables,
     ifaces: &mut crate::iface::IfaceTable,
 ) {
     loop {
@@ -12,7 +12,7 @@ pub async fn capture_packets(
         match iface.raw_stream.read(&mut buf).await {
             Ok(size) => {
                 let ether_frame = ether::EtherFrame::new(&buf[..size]);
-                ether::pipeline(ether_frame, iface.id, mac_table, ifaces).await;
+                ether::pipeline(ether_frame, iface.id, mac_tables, ifaces).await;
             }
             Err(e) => {
                 eprintln!("Error capturing packet: {}", e);

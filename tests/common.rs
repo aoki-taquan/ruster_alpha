@@ -1,6 +1,16 @@
 use std::process::ExitStatus;
+use std::sync::Once;
 
-pub fn build_container() {
+static INIT: Once = Once::new();
+
+/// Ensures the container is built only once across all tests
+pub fn ensure_container_built() {
+    INIT.call_once(|| {
+        build_container();
+    });
+}
+
+fn build_container() {
     // docker build . -t  ruster-alpha
     std::process::Command::new("docker")
         .arg("build")

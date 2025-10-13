@@ -10,7 +10,7 @@ fn ping_static_arp_table() {
     let client1 = "clab-l2_switch_arp_static-client_1";
     let client2 = "clab-l2_switch_arp_static-client_2";
 
-    build_container();
+    ensure_container_built();
     clab_deploy(topo_file);
 
     let output = container_exec_ping(client1, "192.168.1.2", 3);
@@ -22,7 +22,6 @@ fn ping_static_arp_table() {
     clab_destroy(topo_file);
 }
 
-
 // Arpが行われることを前提にpingが通ることを確認する
 // 同一セグメント内でArpも含めた通信(ブロードキャスト)が行えることを確認するテスト
 #[test]
@@ -31,7 +30,7 @@ fn ping_same_segment() {
     let client1 = "clab-l2_switch-client_1";
     let client2 = "clab-l2_switch-client_2";
 
-    build_container();
+    ensure_container_built();
     clab_deploy(topo_file);
 
     let output = container_exec_ping(client1, "192.168.1.2", 3);

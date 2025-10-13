@@ -11,6 +11,8 @@ topology:
     ruster:
       kind: linux
       image: ruster-alpha:latest
+      binds:
+        - config.toml:/ruster/config.toml:ro
 
     client_1:
       kind: linux

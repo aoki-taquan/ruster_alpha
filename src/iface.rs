@@ -1,5 +1,7 @@
 use afpacket::tokio::RawPacketStream;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+use crate::config::{InterfaceType, PhysicalInterface};
 pub type IfaceId = u32; // Placeholder type for interface identifier
 
 #[derive(Clone)]
@@ -8,6 +10,8 @@ pub struct Iface {
     pub name: String,
     pub mac: crate::mac::MacAddr,
     pub(crate) raw_stream: RawPacketStream,
+    pub native_vlan: crate::vlan::VlanId,
+    pub allowed_vlans: Vec<crate::vlan::VlanId>,
 }
 
 impl Iface {
@@ -30,23 +34,40 @@ impl IfaceTable {
         IfaceTable { ifaces: Vec::new() }
     }
 
-    fn init_iface(name: &str, id: IfaceId) -> Option<Iface> {
-        let mut raw_stream = RawPacketStream::new().unwrap();
-        raw_stream.bind(name).unwrap();
-
-        Some(Iface {
-            id,
-            name: name.to_string(),
-            // TODO実装用修正
-            mac: crate::mac::MacAddr::from([0, 0, 0, 0, 0, (id % 256) as u8]),
-            raw_stream: raw_stream,
-        })
+    fn init_iface(id: IfaceId, name: &str, iface_cfg: &InterfaceType) -> Option<Iface> {
+        match iface_cfg {
+            InterfaceType::Physical(phys_cfg) => Self::init_iface_phys(id, name, phys_cfg),
+            InterfaceType::Vlan(_vlan_cfg) => {
+                // VLAN interfaces are not physical interfaces; skip initialization here
+                todo!("VLAN interfaces are not supported yet")
+            }
+        }
     }
 
-    pub fn init_ifaces(names: Vec<&str>) -> Self {
+    pub fn init_iface_phys(id: IfaceId, name: &str, phys_cfg: &PhysicalInterface) -> Option<Iface> {
+        match &phys_cfg.state {
+            crate::config::SwitchportState::Switchport(switch_cfg) => {
+                let mut raw_stream = RawPacketStream::new().unwrap();
+                raw_stream.bind(name).unwrap();
+                Some(Iface {
+                    id,
+                    name: name.to_string(),
+                    mac: crate::mac::MacAddr::from([0, 0, 0, 0, 0, (id % 256) as u8]), // TODO 実際のMACアドレスを取得する
+                    raw_stream,
+                    native_vlan: switch_cfg.native_vlan,
+                    allowed_vlans: switch_cfg.allowed_vlans.clone(),
+                })
+            }
+            crate::config::SwitchportState::Routed(_route_cfg) => {
+                todo!("Routed interfaces are not supported yet")
+            }
+        }
+    }
+
+    pub fn init_ifaces(config: &crate::config::Config) -> Self {
         let mut ifaces = Vec::new();
-        for (id, name) in names.iter().enumerate() {
-            if let Some(iface) = Self::init_iface(name, id as IfaceId) {
+        for (id, (name, iface_cfg)) in config.interfaces.iter().enumerate() {
+            if let Some(iface) = Self::init_iface(id as IfaceId, name, iface_cfg) {
                 ifaces.push(iface);
             }
         }
