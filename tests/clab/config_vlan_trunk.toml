@@ -1,0 +1,28 @@
+# VLAN Trunk Configuration for L2 Switch Test
+
+# Access port - VLAN 10 (untagged)
+[interfaces.eth1]
+type = "physical"
+mode = "switchport"
+native_vlan = 10
+allowed_vlans = []
+
+# Access port - VLAN 20 (untagged)
+[interfaces.eth2]
+type = "physical"
+mode = "switchport"
+native_vlan = 20
+allowed_vlans = []
+
+# Trunk port - allows VLAN 10 and 20 (tagged)
+[interfaces.eth3]
+type = "physical"
+mode = "switchport"
+native_vlan = 1
+allowed_vlans = [10, 20]
+
+[vlans.1]
+
+[vlans.10]
+
+[vlans.20]

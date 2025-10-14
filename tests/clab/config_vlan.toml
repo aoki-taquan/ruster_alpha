@@ -1,0 +1,29 @@
+# VLAN Configuration for L2 Switch Test
+
+[interfaces.eth1]
+type = "physical"
+mode = "switchport"
+native_vlan = 10
+allowed_vlans = []
+
+[interfaces.eth2]
+type = "physical"
+mode = "switchport"
+native_vlan = 10
+allowed_vlans = []
+
+[interfaces.eth3]
+type = "physical"
+mode = "switchport"
+native_vlan = 20
+allowed_vlans = []
+
+[interfaces.eth4]
+type = "physical"
+mode = "switchport"
+native_vlan = 20
+allowed_vlans = []
+
+[vlans.10]
+
+[vlans.20]

@@ -1,0 +1,77 @@
+name: l2_switch_vlan_trunk
+
+# VLAN trunk port test topology
+# Tests tagged VLAN frames passing through trunk ports
+
+mgmt:
+  network: l2_switch_vlan_trunk_mgmt
+  ipv4-subnet: 100.64.3.0/24
+
+topology:
+  nodes:
+    ruster:
+      kind: linux
+      image: ruster-alpha:latest
+      binds:
+        - config_vlan_trunk.toml:/ruster/config.toml:ro
+
+    # Access port clients (untagged)
+    client_vlan10:
+      kind: linux
+      image: nicolaka/netshoot
+      exec:
+        - ip addr add 192.168.10.1/24 dev eth1
+        - ip neigh add 192.168.10.2 lladdr 02:00:00:00:30:01 dev eth1
+
+    client_vlan20:
+      kind: linux
+      image: nicolaka/netshoot
+      exec:
+        - ip addr add 192.168.20.1/24 dev eth1
+        - ip neigh add 192.168.20.2 lladdr 02:00:00:00:30:01 dev eth1
+
+    # Trunk port clients (tagged)
+    trunk_client:
+      kind: linux
+      image: nicolaka/netshoot
+      exec:
+        # Create VLAN subinterfaces
+        - ip link add link eth1 name eth1.10 type vlan id 10
+        - ip link add link eth1 name eth1.20 type vlan id 20
+        - ip link set eth1.10 up
+        - ip link set eth1.20 up
+        - ip addr add 192.168.10.2/24 dev eth1.10
+        - ip addr add 192.168.20.2/24 dev eth1.20
+        - ip neigh add 192.168.10.1 lladdr 02:00:00:00:10:01 dev eth1.10
+        - ip neigh add 192.168.20.1 lladdr 02:00:00:00:20:01 dev eth1.20
+
+  links:
+    # Access port for VLAN 10
+    - type: veth
+      endpoints:
+        - node: ruster
+          interface: eth1
+          mac: 02:00:00:00:01:01
+        - node: client_vlan10
+          interface: eth1
+          mac: 02:00:00:00:10:01
+
+    # Access port for VLAN 20
+    - type: veth
+      endpoints:
+        - node: ruster
+          interface: eth2
+          mac: 02:00:00:00:01:02
+        - node: client_vlan20
+          interface: eth1
+          mac: 02:00:00:00:20:01
+
+    # Trunk port (allows both VLAN 10 and 20)
+    - type: veth
+      endpoints:
+        - node: ruster
+          interface: eth3
+          mac: 02:00:00:00:01:03
+        - node: trunk_client
+          interface: eth1
+          mac: 02:00:00:00:30:01

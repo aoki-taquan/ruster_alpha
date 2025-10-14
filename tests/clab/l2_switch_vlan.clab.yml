@@ -1,0 +1,85 @@
+name: l2_switch_vlan
+
+# VLAN isolation test topology
+# VLAN 10: client_1_vlan10 <-> client_2_vlan10
+# VLAN 20: client_1_vlan20 <-> client_2_vlan20
+# Different VLANs should be isolated
+
+mgmt:
+  network: l2_switch_vlan_mgmt
+  ipv4-subnet: 100.64.2.0/24
+
+topology:
+  nodes:
+    ruster:
+      kind: linux
+      image: ruster-alpha:latest
+      binds:
+        - config_vlan.toml:/ruster/config.toml:ro
+
+    # VLAN 10 clients
+    client_1_vlan10:
+      kind: linux
+      image: nicolaka/netshoot
+      exec:
+        - ip addr add 192.168.10.1/24 dev eth1
+        - ip neigh add 192.168.10.2 lladdr 02:00:00:00:10:02 dev eth1
+
+    client_2_vlan10:
+      kind: linux
+      image: nicolaka/netshoot
+      exec:
+        - ip addr add 192.168.10.2/24 dev eth1
+        - ip neigh add 192.168.10.1 lladdr 02:00:00:00:10:01 dev eth1
+
+    # VLAN 20 clients
+    client_1_vlan20:
+      kind: linux
+      image: nicolaka/netshoot
+      exec:
+        - ip addr add 192.168.20.1/24 dev eth1
+        - ip neigh add 192.168.20.2 lladdr 02:00:00:00:20:02 dev eth1
+
+    client_2_vlan20:
+      kind: linux
+      image: nicolaka/netshoot
+      exec:
+        - ip addr add 192.168.20.2/24 dev eth1
+        - ip neigh add 192.168.20.1 lladdr 02:00:00:00:20:01 dev eth1
+
+  links:
+    # VLAN 10 links
+    - type: veth
+      endpoints:
+        - node: ruster
+          interface: eth1
+          mac: 02:00:00:00:01:01
+        - node: client_1_vlan10
+          interface: eth1
+          mac: 02:00:00:00:10:01
+    - type: veth
+      endpoints:
+        - node: ruster
+          interface: eth2
+          mac: 02:00:00:00:01:02
+        - node: client_2_vlan10
+          interface: eth1
+          mac: 02:00:00:00:10:02
+
+    # VLAN 20 links
+    - type: veth
+      endpoints:
+        - node: ruster
+          interface: eth3
+          mac: 02:00:00:00:01:03
+        - node: client_1_vlan20
+          interface: eth1
+          mac: 02:00:00:00:20:01
+    - type: veth
+      endpoints:
+        - node: ruster
+          interface: eth4
+          mac: 02:00:00:00:01:04
+        - node: client_2_vlan20
+          interface: eth1
+          mac: 02:00:00:00:20:02
