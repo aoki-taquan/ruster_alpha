@@ -345,8 +345,12 @@ async fn send_frame(ether_frame: EtherFrame<&[u8]>, iface: &mut Iface, vlan_id: 
             iface.write(ether_frame.buffer.as_ref()).await.unwrap();
         }
     } else if iface.allowed_vlans.contains(&vlan_id) {
-        let tagged_frame = TagVlanFrame::add_vlan_tag(ether_frame, 0, false, vlan_id);
-        iface.write(tagged_frame.as_ref()).await.unwrap();
+        if ether_frame.ethertype_length() == &be_u16::from(EtherType::Vlan) {
+            iface.write(ether_frame.buffer.as_ref()).await.unwrap();
+        } else {
+            let tagged_buffer = TagVlanFrame::add_vlan_tag(ether_frame, 0, false, vlan_id);
+            iface.write(tagged_buffer.as_ref()).await.unwrap();
+        }
     } else {
         dbg!(
             "VLAN ID not allowed on interface, dropping frame",

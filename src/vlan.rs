@@ -167,6 +167,11 @@ impl<T: AsRef<[u8]>> TagVlanFrame<T> {
     pub fn new(buffer: T) -> Self {
         Self { buffer }
     }
+
+    #[allow(dead_code)]
+    pub fn buffer(&self) -> &T {
+        &self.buffer
+    }
 }
 
 impl<T: AsRef<[u8]>> EtherFrameOps for TagVlanFrame<T> {
