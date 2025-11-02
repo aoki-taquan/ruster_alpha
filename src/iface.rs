@@ -1,16 +1,67 @@
-use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 
 use crate::af_packet::AsyncAfPacketSocket;
 use crate::config::{CaptureMethod, InterfaceType, PhysicalInterface};
 
 pub type IfaceId = u32; // Placeholder type for interface identifier
 
+/// Enum to support different packet capture methods
+#[derive(Clone)]
+pub enum RawStream {
+    AfPacket(AsyncAfPacketSocket),
+    // 将来的な拡張
+    // AfXdp(AsyncAfXdpSocket),
+    // Pcap(AsyncPcapStream),
+}
+
+impl AsyncRead for RawStream {
+    fn poll_read(
+        mut self: std::pin::Pin<&mut Self>,
+        cx: &mut std::task::Context<'_>,
+        buf: &mut tokio::io::ReadBuf<'_>,
+    ) -> std::task::Poll<std::io::Result<()>> {
+        match &mut *self {
+            RawStream::AfPacket(stream) => std::pin::Pin::new(stream).poll_read(cx, buf),
+        }
+    }
+}
+
+impl AsyncWrite for RawStream {
+    fn poll_write(
+        mut self: std::pin::Pin<&mut Self>,
+        cx: &mut std::task::Context<'_>,
+        buf: &[u8],
+    ) -> std::task::Poll<std::io::Result<usize>> {
+        match &mut *self {
+            RawStream::AfPacket(stream) => std::pin::Pin::new(stream).poll_write(cx, buf),
+        }
+    }
+
+    fn poll_flush(
+        mut self: std::pin::Pin<&mut Self>,
+        cx: &mut std::task::Context<'_>,
+    ) -> std::task::Poll<std::io::Result<()>> {
+        match &mut *self {
+            RawStream::AfPacket(stream) => std::pin::Pin::new(stream).poll_flush(cx),
+        }
+    }
+
+    fn poll_shutdown(
+        mut self: std::pin::Pin<&mut Self>,
+        cx: &mut std::task::Context<'_>,
+    ) -> std::task::Poll<std::io::Result<()>> {
+        match &mut *self {
+            RawStream::AfPacket(stream) => std::pin::Pin::new(stream).poll_shutdown(cx),
+        }
+    }
+}
+
 #[derive(Clone)]
 pub struct Iface {
     pub id: IfaceId,
     pub name: String,
     pub mac: crate::mac::MacAddr,
-    pub(crate) raw_stream: AsyncAfPacketSocket,
+    pub(crate) raw_stream: RawStream,
     pub native_vlan: crate::vlan::VlanId,
     pub allowed_vlans: Vec<crate::vlan::VlanId>,
     pub capture_method: CaptureMethod,
@@ -53,7 +104,7 @@ impl IfaceTable {
                 let raw_stream = match phys_cfg.capture_method {
                     CaptureMethod::AfPacket => {
                         match AsyncAfPacketSocket::new_with_interface(name) {
-                            Ok(stream) => stream,
+                            Ok(stream) => RawStream::AfPacket(stream),
                             Err(e) => {
                                 eprintln!("Failed to create AF_PACKET socket for {}: {}", name, e);
                                 return None;
@@ -62,7 +113,7 @@ impl IfaceTable {
                     } // 将来的な拡張
                       // CaptureMethod::AfXdp => {
                       //     match AfXdpStream::new_with_interface(name) {
-                      //         Ok(stream) => stream,
+                      //         Ok(stream) => RawStream::AfXdp(stream),
                       //         Err(e) => {
                       //             eprintln!("Failed to create AF_XDP socket for {}: {}", name, e);
                       //             return None;
