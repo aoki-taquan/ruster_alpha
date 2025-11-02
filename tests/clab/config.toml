@@ -4,6 +4,7 @@
 type = "physical"
 description = "Trunk to Core Switch"
 mode = "switchport"
+capture_method = "afpacket" 
 native_vlan = 1
 
 # 物理インターフェース - トランクポート (全VLAN許可の例)
@@ -11,6 +12,7 @@ native_vlan = 1
 type = "physical"
 description = "Trunk to Access Switch"
 mode = "switchport"
+capture_method = "afpacket" 
 native_vlan = 1
 
 [vlans.1]

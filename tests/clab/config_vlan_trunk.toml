@@ -4,6 +4,7 @@
 [interfaces.eth1]
 type = "physical"
 mode = "switchport"
+capture_method = "afpacket" 
 native_vlan = 10
 allowed_vlans = []
 
@@ -11,6 +12,7 @@ allowed_vlans = []
 [interfaces.eth2]
 type = "physical"
 mode = "switchport"
+capture_method = "afpacket" 
 native_vlan = 20
 allowed_vlans = []
 
@@ -18,6 +20,7 @@ allowed_vlans = []
 [interfaces.eth3]
 type = "physical"
 mode = "switchport"
+capture_method = "afpacket" 
 native_vlan = 1
 allowed_vlans = [10, 20]
 

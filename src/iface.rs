@@ -1,7 +1,8 @@
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
 use crate::af_packet::AsyncAfPacketSocket;
-use crate::config::{InterfaceType, PhysicalInterface};
+use crate::config::{CaptureMethod, InterfaceType, PhysicalInterface};
+
 pub type IfaceId = u32; // Placeholder type for interface identifier
 
 #[derive(Clone)]
@@ -12,6 +13,7 @@ pub struct Iface {
     pub(crate) raw_stream: AsyncAfPacketSocket,
     pub native_vlan: crate::vlan::VlanId,
     pub allowed_vlans: Vec<crate::vlan::VlanId>,
+    pub capture_method: CaptureMethod,
 }
 
 impl Iface {
@@ -47,7 +49,28 @@ impl IfaceTable {
     pub fn init_iface_phys(id: IfaceId, name: &str, phys_cfg: &PhysicalInterface) -> Option<Iface> {
         match &phys_cfg.state {
             crate::config::SwitchportState::Switchport(switch_cfg) => {
-                let raw_stream = AsyncAfPacketSocket::new_with_interface(name).unwrap();
+                // Create socket based on capture method
+                let raw_stream = match phys_cfg.capture_method {
+                    CaptureMethod::AfPacket => {
+                        match AsyncAfPacketSocket::new_with_interface(name) {
+                            Ok(stream) => stream,
+                            Err(e) => {
+                                eprintln!("Failed to create AF_PACKET socket for {}: {}", name, e);
+                                return None;
+                            }
+                        }
+                    } // 将来的な拡張
+                      // CaptureMethod::AfXdp => {
+                      //     match AfXdpStream::new_with_interface(name) {
+                      //         Ok(stream) => stream,
+                      //         Err(e) => {
+                      //             eprintln!("Failed to create AF_XDP socket for {}: {}", name, e);
+                      //             return None;
+                      //         }
+                      //     }
+                      // }
+                };
+
                 Some(Iface {
                     id,
                     name: name.to_string(),
@@ -55,6 +78,7 @@ impl IfaceTable {
                     raw_stream,
                     native_vlan: switch_cfg.native_vlan,
                     allowed_vlans: switch_cfg.allowed_vlans.clone(),
+                    capture_method: phys_cfg.capture_method.clone(),
                 })
             }
             crate::config::SwitchportState::Routed(_route_cfg) => {

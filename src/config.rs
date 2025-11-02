@@ -18,10 +18,31 @@ pub enum InterfaceType {
     Vlan(RouteportConfig),
 }
 
+/// キャプチャ手法の選択
+#[derive(Debug, Clone, Deserialize, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum CaptureMethod {
+    /// AF_PACKET socket (default)
+    AfPacket,
+    // AF_XDP socket (high performance)
+    // AfXdp,
+    // 将来的な拡張用
+    // DPDK,
+    // PcapLibrary,
+}
+
+impl Default for CaptureMethod {
+    fn default() -> Self {
+        CaptureMethod::AfPacket
+    }
+}
+
 /// 物理インターフェース設定
 #[derive(Debug, Clone, Deserialize, Serialize)]
 pub struct PhysicalInterface {
     pub description: Option<String>,
+    #[serde(default)]
+    pub capture_method: CaptureMethod,
     #[serde(flatten)]
     pub state: SwitchportState,
 }

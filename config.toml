@@ -1,8 +1,8 @@
-
 # 物理インターフェース - トランクポート (native VLAN 1, allowed VLANs 10,20,30)
 [interfaces.eth1]
 type = "physical"
 description = "Trunk to Core Switch"
+# capture_method = "afpacket"  # デフォルト: afpacket, 他に afxdp が使用可能
 mode = "switchport"
 native_vlan = 1
 
@@ -10,9 +10,11 @@ native_vlan = 1
 [interfaces.eth2]
 type = "physical"
 description = "Trunk to Access Switch"
+# capture_method = "afxdp"  # 高性能なキャプチャが必要な場合
 mode = "switchport"
 native_vlan = 1
 
-[vlan.1]
+# VLAN設定
+[vlans.1]
 name = "Default"
 description = "Default VLAN"
