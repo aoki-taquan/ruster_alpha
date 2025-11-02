@@ -1,3 +1,4 @@
+pub mod af_packet;
 pub mod config;
 pub mod ether;
 pub mod iface;
