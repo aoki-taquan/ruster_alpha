@@ -1,6 +1,6 @@
-use afpacket::tokio::RawPacketStream;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
+use crate::af_packet::AsyncAfPacketSocket;
 use crate::config::{InterfaceType, PhysicalInterface};
 pub type IfaceId = u32; // Placeholder type for interface identifier
 
@@ -9,7 +9,7 @@ pub struct Iface {
     pub id: IfaceId,
     pub name: String,
     pub mac: crate::mac::MacAddr,
-    pub(crate) raw_stream: RawPacketStream,
+    pub(crate) raw_stream: AsyncAfPacketSocket,
     pub native_vlan: crate::vlan::VlanId,
     pub allowed_vlans: Vec<crate::vlan::VlanId>,
 }
@@ -47,8 +47,7 @@ impl IfaceTable {
     pub fn init_iface_phys(id: IfaceId, name: &str, phys_cfg: &PhysicalInterface) -> Option<Iface> {
         match &phys_cfg.state {
             crate::config::SwitchportState::Switchport(switch_cfg) => {
-                let mut raw_stream = RawPacketStream::new().unwrap();
-                raw_stream.bind(name).unwrap();
+                let raw_stream = AsyncAfPacketSocket::new_with_interface(name).unwrap();
                 Some(Iface {
                     id,
                     name: name.to_string(),

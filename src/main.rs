@@ -1,3 +1,4 @@
+mod af_packet;
 mod config;
 mod ether;
 mod iface;

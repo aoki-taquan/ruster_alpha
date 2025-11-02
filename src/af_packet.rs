@@ -6,8 +6,8 @@ use std::task::{Context, Poll};
 
 use futures::ready;
 use libc::{
-    AF_PACKET, ETH_P_ALL, SO_BINDTODEVICE, SOCK_RAW, SOL_SOCKET, bind, c_int, c_void, close, recv,
-    send, setsockopt, sockaddr, sockaddr_ll, socket, socklen_t,
+    AF_PACKET, ETH_P_ALL, SO_BINDTODEVICE, SOCK_RAW, SOL_SOCKET, bind, c_int, c_void, close, dup,
+    recv, send, setsockopt, sockaddr, sockaddr_ll, socket, socklen_t,
 };
 use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
 
@@ -193,6 +193,21 @@ impl AsRawFd for AfPacketSocket {
     }
 }
 
+// 将来的にはMCSC等で共有できるようにしたい
+impl Clone for AfPacketSocket {
+    fn clone(&self) -> Self {
+        // Duplicate the file descriptor
+        let new_fd = unsafe { dup(self.fd) };
+        if new_fd < 0 {
+            panic!("Failed to duplicate file descriptor");
+        }
+        AfPacketSocket {
+            fd: new_fd,
+            interface_index: self.interface_index,
+        }
+    }
+}
+
 impl Drop for AfPacketSocket {
     fn drop(&mut self) {
         unsafe {
@@ -283,6 +298,7 @@ impl AsyncWrite for AfPacketSocket {
 }
 
 // Tokio-compatible wrapper that sets non-blocking mode
+#[derive(Clone)]
 pub struct AsyncAfPacketSocket {
     inner: AfPacketSocket,
 }
