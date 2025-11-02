@@ -6,10 +6,24 @@ use std::task::{Context, Poll};
 
 use futures::ready;
 use libc::{
-    AF_PACKET, ETH_P_ALL, SO_BINDTODEVICE, SOCK_RAW, SOL_SOCKET, bind, c_int, c_void, close, dup,
-    recv, send, setsockopt, sockaddr, sockaddr_ll, socket, socklen_t,
+    AF_PACKET, CMSG_DATA, CMSG_FIRSTHDR, CMSG_NXTHDR, ETH_P_ALL, PACKET_AUXDATA, SO_BINDTODEVICE,
+    SOCK_RAW, SOL_PACKET, SOL_SOCKET, bind, c_int, c_void, close, dup, iovec, msghdr, recvmsg,
+    send, setsockopt, sockaddr, sockaddr_ll, socket, socklen_t,
 };
 use tokio::io::{AsyncRead, AsyncWrite, ReadBuf};
+
+// tpacket_auxdata structure from linux/if_packet.h
+#[repr(C)]
+#[derive(Debug, Copy, Clone)]
+struct TpacketAuxdata {
+    tp_status: u32,
+    tp_len: u32,
+    tp_snaplen: u32,
+    tp_mac: u16,
+    tp_net: u16,
+    tp_vlan_tci: u16,
+    tp_vlan_tpid: u16,
+}
 
 /// AF_PACKET socket wrapper for raw ethernet frame I/O
 pub struct AfPacketSocket {
@@ -52,6 +66,22 @@ impl AfPacketSocket {
                 SO_BINDTODEVICE,
                 interface_name_cstr.as_ptr() as *const c_void,
                 interface_name_cstr.as_bytes().len() as socklen_t,
+            )
+        };
+
+        if result < 0 {
+            return Err(Error::last_os_error());
+        }
+
+        // Enable PACKET_AUXDATA to receive VLAN information
+        let val: c_int = 1;
+        let result = unsafe {
+            setsockopt(
+                self.fd,
+                SOL_PACKET,
+                PACKET_AUXDATA,
+                &val as *const c_int as *const c_void,
+                mem::size_of::<c_int>() as socklen_t,
             )
         };
 
@@ -148,14 +178,107 @@ impl AfPacketSocket {
         Ok(())
     }
 
-    /// Receive a raw ethernet frame
+    /// Parse auxiliary data from recvmsg to extract VLAN information
+    fn parse_vlan_auxdata(msg: &msghdr) -> Option<(u16, u16)> {
+        let mut cmsg = unsafe { CMSG_FIRSTHDR(msg) };
+        while !cmsg.is_null() {
+            let cmsg_ref = unsafe { &*cmsg };
+            if cmsg_ref.cmsg_level == SOL_PACKET && cmsg_ref.cmsg_type == PACKET_AUXDATA {
+                let auxdata = unsafe { &*(CMSG_DATA(cmsg) as *const TpacketAuxdata) };
+
+                // Check if VLAN tag is present (TP_STATUS_VLAN_VALID = 0x10)
+                const TP_STATUS_VLAN_VALID: u32 = 0x10;
+                if (auxdata.tp_status & TP_STATUS_VLAN_VALID) != 0 {
+                    return Some((auxdata.tp_vlan_tci, auxdata.tp_vlan_tpid));
+                }
+                break;
+            }
+            cmsg = unsafe { CMSG_NXTHDR(msg, cmsg) };
+        }
+        None
+    }
+
+    /// Reconstruct ethernet frame with VLAN tag
+    fn reconstruct_vlan_frame(
+        buffer: &mut [u8],
+        temp_buffer: &[u8],
+        received_len: usize,
+        vlan_tci: u16,
+        vlan_tpid: u16,
+    ) -> Result<usize> {
+        // Ethernet frame: dst_mac(6) + src_mac(6) + [TPID(2) + TCI(2)] + ethertype(2) + payload
+
+        if received_len < 12 || buffer.len() < received_len + 4 {
+            // Not enough space or invalid packet
+            buffer[..received_len].copy_from_slice(&temp_buffer[..received_len]);
+            return Ok(received_len);
+        }
+
+        // Copy dst_mac and src_mac (first 12 bytes)
+        buffer[0..12].copy_from_slice(&temp_buffer[0..12]);
+
+        // Insert VLAN tag (TPID + TCI)
+        buffer[12..14].copy_from_slice(&vlan_tpid.to_be_bytes());
+        buffer[14..16].copy_from_slice(&vlan_tci.to_be_bytes());
+
+        // Copy the rest (ethertype + payload)
+        buffer[16..16 + received_len - 12].copy_from_slice(&temp_buffer[12..received_len]);
+
+        Ok(received_len + 4)
+    }
+
+    /// Receive a raw ethernet frame with VLAN tag reconstruction
+    ///
+    /// This method uses `recvmsg` with `PACKET_AUXDATA` to capture VLAN tag information
+    /// that may have been stripped by the kernel. If a VLAN tag is present in the
+    /// auxiliary data, it reconstructs the full ethernet frame with the VLAN tag inserted.
+    ///
+    /// The reconstructed frame format is:
+    /// - dst_mac(6) + src_mac(6) + TPID(2) + TCI(2) + ethertype(2) + payload
+    ///
+    /// # Arguments
+    /// * `buffer` - Buffer to store the received frame (must be large enough for VLAN tag)
+    ///
+    /// # Returns
+    /// * `Ok(usize)` - Number of bytes received (including inserted VLAN tag if present)
+    /// * `Err(Error)` - I/O error
     pub fn recv_frame(&mut self, buffer: &mut [u8]) -> Result<usize> {
-        let result = unsafe { recv(self.fd, buffer.as_mut_ptr() as *mut c_void, buffer.len(), 0) };
+        // Prepare a temporary buffer for receiving the packet without VLAN tag
+        let mut temp_buffer = vec![0u8; buffer.len()];
+
+        // Prepare control message buffer for auxiliary data
+        let mut control_buffer = vec![0u8; 1024];
+
+        // Setup iovec for the packet data
+        let mut iov = iovec {
+            iov_base: temp_buffer.as_mut_ptr() as *mut c_void,
+            iov_len: temp_buffer.len(),
+        };
+
+        // Setup msghdr for recvmsg
+        let mut msg: msghdr = unsafe { mem::zeroed() };
+        msg.msg_iov = &mut iov as *mut iovec;
+        msg.msg_iovlen = 1;
+        msg.msg_control = control_buffer.as_mut_ptr() as *mut c_void;
+        msg.msg_controllen = control_buffer.len();
+
+        // Receive the packet with auxiliary data
+        let result = unsafe { recvmsg(self.fd, &mut msg, 0) };
 
         if result < 0 {
-            Err(Error::last_os_error())
+            return Err(Error::last_os_error());
+        }
+
+        let received_len = result as usize;
+
+        // Check for VLAN information in auxiliary data
+        if let Some((vlan_tci, vlan_tpid)) = Self::parse_vlan_auxdata(&msg) {
+            // VLAN tag was stripped by kernel, reconstruct it
+            Self::reconstruct_vlan_frame(buffer, &temp_buffer, received_len, vlan_tci, vlan_tpid)
         } else {
-            Ok(result as usize)
+            // No VLAN tag, just copy the received data
+            buffer[..received_len].copy_from_slice(&temp_buffer[..received_len]);
+            Ok(received_len)
         }
     }
 
